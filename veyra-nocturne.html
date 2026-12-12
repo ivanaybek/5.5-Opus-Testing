@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="tr" data-accent="gold">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veyra Nocturne lansmanı</title>
+<meta name="claude:search" content="Ultra lüks bir akıllı saat için tek sayfalık lansman sitesi. Sayfa kaydırıldıkça kendi etrafında dönen ve farklı açılardan yakınlaşan titanyum, altın ve safir dokulu 3D saat modeli; giriş, teknik özellikler ve tasarım detayları bölümleri, altın ya da platin vurgu seçici ve ön sipariş paneli. Koyu antrasit ve mat siyah zemin, stüdyo ışığı ve gerçekçi yansımalar, Three.js ile çizilmiş ürün sahnesi.">
+<meta name="color-scheme" content="dark">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+@property --accent{syntax:'<color>';inherits:true;initial-value:#cdb07a}
+@property --accent-hi{syntax:'<color>';inherits:true;initial-value:#f2e2bb}
+@property --accent-lo{syntax:'<color>';inherits:true;initial-value:#8a6b36}
+:root{
+  color-scheme:dark;
+  --bg:#09090a;--ink:#eeece7;--muted:#a9a7a1;--faint:#8a8882;--line:rgba(238,236,231,.12);
+  --accent:#cdb07a;--accent-hi:#f2e2bb;--accent-lo:#8a6b36;
+  --sans:"Segoe UI Variable Display","Segoe UI Variable Text",-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue","Segoe UI",Inter,system-ui,Arial,sans-serif;
+  --pad:max(5vw,20px);
+  transition:--accent .9s ease,--accent-hi .9s ease,--accent-lo .9s ease;
+}
+:root[data-accent=platinum]{--accent:#c5cad2;--accent-hi:#f4f6f9;--accent-lo:#7a808a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html{background:var(--bg);scroll-behavior:smooth;scrollbar-gutter:stable}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.65 var(--sans);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
+::selection{background:var(--accent);color:#0a0a0b}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:1px solid var(--accent);outline-offset:4px}
+p{margin:0}
+
+/* sahne katmanları */
+.halo{position:fixed;left:0;top:0;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;z-index:0;pointer-events:none;will-change:transform;transform:translate3d(70vw,50vh,0);
+  background:radial-gradient(closest-side,rgba(82,83,90,.40),rgba(46,47,52,.22) 32%,rgba(22,22,25,.08) 56%,transparent 74%)}
+.halo::after{content:"";position:absolute;inset:30%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 13%,transparent),transparent 72%)}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block}
+.veil{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(130% 95% at 50% 45%,transparent 50%,rgba(0,0,0,.6) 100%)}
+.grain{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.3 -.4'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.glmsg{display:none}
+.nogl #scene{display:none}
+.nogl .glmsg{display:block;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;margin:0;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:rgba(9,9,10,.8);font-size:13px;color:var(--muted);text-align:center;width:max-content;max-width:calc(100% - 32px)}
+
+/* yükleme */
+.pre{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:22px;background:#070708;transition:opacity 1.1s ease .15s,visibility 0s linear 1.3s}
+.pre.done{opacity:0;visibility:hidden}
+.pre b{font-weight:300;font-size:20px;letter-spacing:.7em;margin-right:-.7em}
+.pre i{display:block;width:180px;height:1px;background:rgba(255,255,255,.1);position:relative;overflow:hidden}
+.pre i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--accent),transparent);transform:translateX(-100%);animation:sweep 1.6s ease-in-out infinite}
+.pre small{font-size:13px;color:var(--faint)}
+@keyframes sweep{to{transform:translateX(100%)}}
+
+/* üst bar */
+.hdr{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px var(--pad);transition:padding .5s,background .5s}
+.hdr.scrolled{padding-block:12px;background:linear-gradient(180deg,rgba(9,9,10,.88),rgba(9,9,10,0))}
+.logo{display:flex;align-items:center;gap:14px;min-height:44px;font-size:15px;font-weight:400;letter-spacing:.42em}
+.logo svg{width:30px;height:30px;fill:none;stroke:var(--accent);stroke-width:1}
+.nav{display:flex;gap:clamp(18px,2.6vw,40px)}
+.nav a{padding:10px 2px;font-size:14px;color:var(--muted);transition:color .3s}
+.nav a:hover,.nav a.on{color:var(--ink)}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:46px;padding:0 24px;border:1px solid color-mix(in srgb,var(--accent) 70%,transparent);border-radius:999px;color:var(--accent-hi);background:rgba(12,12,13,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:14px;font-weight:500;letter-spacing:.02em;white-space:nowrap;overflow:hidden;isolation:isolate;transition:color .45s,border-color .45s,box-shadow .45s}
+.btn::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,var(--accent-lo),var(--accent) 36%,var(--accent-hi) 50%,var(--accent) 64%,var(--accent-lo));transform:scaleX(0);transform-origin:right;transition:transform .65s cubic-bezier(.7,0,.2,1)}
+.btn:hover,.btn:focus-visible{color:#0b0b0c;border-color:var(--accent);box-shadow:0 12px 40px -14px var(--accent)}
+.btn:hover::before,.btn:focus-visible::before{transform:scaleX(1);transform-origin:left}
+.btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;transition:transform .45s}
+.btn:hover svg{transform:translateX(4px)}
+.btn.lg{min-height:56px;padding:0 34px;font-size:15px}
+.btn.full{width:100%;min-height:56px}
+
+/* bölüm göstergesi */
+.rail{position:fixed;right:max(1.8vw,14px);top:50%;transform:translateY(-50%);z-index:15;display:flex;flex-direction:column;gap:4px}
+.rail a{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-height:30px;font-size:13px;color:var(--faint);transition:color .4s}
+.rail i{width:16px;height:1px;background:currentColor;transition:width .5s}
+.rail span{opacity:0;transform:translateX(6px);transition:opacity .4s,transform .4s}
+.rail a.on{color:var(--accent)}
+.rail a.on i{width:40px}
+.rail:hover span,.rail a:focus-visible span{opacity:1;transform:none}
+
+/* bölümler */
+main{position:relative;z-index:5}
+.block{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:120px var(--pad) 96px}
+.block.r{justify-content:flex-end}
+.copy{position:relative;width:min(520px,44vw)}
+.block.r .copy{margin-right:clamp(0px,3vw,48px)}
+.copy::before{content:"";position:absolute;inset:-16% -24%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(9,9,10,.66),rgba(9,9,10,0))}
+.kicker{margin-bottom:18px;font-size:14px;font-weight:400;color:var(--accent)}
+h1{margin:0;font-weight:200;font-size:clamp(52px,6.4vw,104px);line-height:1;letter-spacing:.04em}
+h1 span{background:linear-gradient(180deg,#fbfaf7 0%,#dcdad5 48%,#9a9893 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{margin:0 0 20px;font-weight:200;font-size:clamp(34px,3.6vw,54px);line-height:1.06;letter-spacing:-.005em}
+.lead{margin:20px 0 14px;font-size:clamp(19px,1.6vw,24px);line-height:1.4;color:var(--ink)}
+.txt{max-width:34em;font-size:16px;line-height:1.75;color:var(--muted)}
+.facts{display:flex;flex-wrap:wrap;gap:16px clamp(24px,3vw,48px);margin:32px 0 30px;padding-top:22px;border-top:1px solid var(--line)}
+.facts div{display:grid;gap:6px}
+.facts b{font-weight:200;font-size:clamp(28px,2.4vw,38px);line-height:1}
+.facts span{font-size:13px;color:var(--faint)}
+small.u{margin-left:6px;font-size:14px;font-weight:400;color:var(--accent)}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:12px 28px}
+.more{display:inline-flex;align-items:center;gap:12px;min-height:44px;font-size:15px;border-bottom:1px solid color-mix(in srgb,var(--accent) 55%,transparent)}
+.more svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;transition:transform .4s}
+.more:hover svg{transform:translateY(3px)}
+.price{font-size:14px;color:var(--faint)}
+.cue{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:grid;justify-items:center;gap:10px;font-size:13px;color:var(--faint)}
+.cue i{width:1px;height:48px;background:linear-gradient(var(--accent),transparent);transform-origin:top;animation:cue 2.4s cubic-bezier(.6,0,.2,1) infinite}
+@keyframes cue{0%{transform:scaleY(0)}45%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 36px;margin-top:32px}
+.cell{padding-top:18px;border-top:1px solid var(--line)}
+.cell b{display:flex;align-items:baseline;flex-wrap:wrap;font-weight:200;font-size:clamp(34px,3.2vw,52px);line-height:1;font-variant-numeric:tabular-nums}
+.cell>span{display:block;margin-top:10px;font-size:14px;line-height:1.5;color:var(--muted)}
+.specs{margin:28px 0 0;border-top:1px solid var(--line)}
+.specs div{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 20px;padding:14px 0;border-bottom:1px solid var(--line)}
+.specs dt{font-size:14px;color:var(--faint)}
+.specs dd{margin:0;font-size:15px;text-align:right}
+.details{list-style:none;margin:28px 0 0;padding:0;border-top:1px solid var(--line)}
+.details li{padding:18px 0;border-bottom:1px solid var(--line)}
+.details h3{margin:0 0 6px;font-size:17px;font-weight:400}
+.details p{font-size:15px;line-height:1.7;color:var(--muted)}
+.sw{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 32px}
+.sw button{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 20px 6px 8px;border:1px solid var(--line);border-radius:999px;font-size:14px;color:var(--muted);transition:border-color .4s,color .4s,background .4s}
+.sw button[aria-pressed=true]{border-color:color-mix(in srgb,var(--accent) 70%,transparent);color:var(--ink);background:rgba(255,255,255,.035)}
+.dot{flex:none;width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 3px 10px rgba(0,0,0,.6)}
+.dot.g{background:radial-gradient(circle at 34% 28%,#fff3d2,#e6c27f 24%,#b3863b 58%,#5f441a)}
+.dot.p{background:radial-gradient(circle at 34% 28%,#fff,#e3e6eb 26%,#a5aab3 60%,#555a62)}
+.end{display:grid;justify-items:start;gap:14px}
+.fine{font-size:13px;line-height:1.6;color:var(--faint)}
+.foot{position:relative;z-index:5;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 28px;padding:30px var(--pad) 34px;border-top:1px solid var(--line);background:var(--bg);font-size:13px;color:var(--faint)}
+
+/* giriş animasyonu (yüklemede) */
+.js .hero .copy>*{opacity:0;transform:translateY(24px);transition:opacity 1.3s cubic-bezier(.2,.7,.2,1),transform 1.3s cubic-bezier(.2,.7,.2,1)}
+.js.ready .hero .copy>*{opacity:1;transform:none}
+.hero .copy>:nth-child(2){transition-delay:.1s}
+.hero .copy>:nth-child(3){transition-delay:.2s}
+.hero .copy>:nth-child(4){transition-delay:.3s}
+.hero .copy>:nth-child(5){transition-delay:.4s}
+.hero .copy>:nth-child(6){transition-delay:.5s}
+
+/* ön sipariş paneli */
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(5,5,6,.62);opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+.drawer{position:fixed;inset:0 0 0 auto;z-index:61;width:min(460px,100%);overflow-y:auto;overscroll-behavior:contain;padding:22px clamp(20px,4vw,40px) 36px;background:linear-gradient(180deg,#17171a,#0d0d0f);border-left:1px solid var(--line);transform:translateX(102%);visibility:hidden;transition:transform .8s cubic-bezier(.7,0,.2,1),visibility 0s .8s}
+.po .scrim{opacity:1;visibility:visible;transition:opacity .6s}
+.po .drawer{transform:none;visibility:visible;transition:transform .8s cubic-bezier(.7,0,.2,1)}
+.dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.dh .kicker{margin:0}
+.x{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;font-size:22px;line-height:1;color:var(--muted)}
+.drawer h2{font-size:clamp(30px,3vw,40px);margin-bottom:6px}
+fieldset{margin:26px 0 0;padding:0;border:0}
+legend{margin-bottom:12px;padding:0;font-size:14px;color:var(--faint)}
+.opt{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;cursor:pointer;transition:border-color .3s,background .3s}
+.opt+.opt{margin-top:10px}
+.opt input,.seg input{position:absolute;opacity:0;pointer-events:none}
+.opt:has(input:checked){border-color:color-mix(in srgb,var(--accent) 70%,transparent);background:rgba(255,255,255,.03)}
+.opt:has(input:focus-visible),.seg label:has(input:focus-visible){outline:1px solid var(--accent);outline-offset:3px}
+.opt b{display:block;font-size:15px;font-weight:400}
+.opt small{display:block;font-size:13px;color:var(--faint)}
+.opt em{font-style:normal;font-size:15px;color:var(--accent-hi)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg label{position:relative;display:grid;place-items:center;align-content:center;min-height:56px;padding:6px;border:1px solid var(--line);border-radius:12px;font-size:15px;cursor:pointer;text-align:center;transition:border-color .3s}
+.seg label small{font-size:13px;color:var(--faint)}
+.seg label:has(input:checked){border-color:var(--accent)}
+.field{display:grid;gap:8px;margin:26px 0 8px}
+.field span{font-size:14px;color:var(--faint)}
+.field input{min-height:52px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);color:var(--ink);font:16px var(--sans)}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field.bad input{border-color:#d07a68}
+.err{margin:0 0 6px;font-size:13px;color:#e3998a}
+#poForm .btn.full{margin:16px 0 14px}
+.done{display:grid;justify-items:start;gap:16px;padding-top:10px}
+.done[hidden],#poForm[hidden]{display:none}
+.ok{width:52px;height:52px;fill:none;stroke:var(--accent);stroke-width:1.3}
+.ok path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .9s .2s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.done b{font-weight:400;color:var(--ink)}
+
+@media (max-width:860px){
+  .nav,.rail{display:none}
+  .hdr{padding:14px 18px}
+  .hdr.scrolled{padding-block:10px}
+  .logo{gap:10px;font-size:14px;letter-spacing:.32em}
+  .logo svg{width:26px;height:26px}
+  .btn{min-height:44px;padding:0 18px;font-size:13px}
+  .block,.block.r{align-items:flex-end;justify-content:flex-start;padding:54vh 20px 56px;padding:54svh 20px 56px}
+  .copy,.block.r .copy{width:100%;margin:0}
+  .copy::before{inset:-56px -20px -56px;background:linear-gradient(180deg,rgba(9,9,10,0),rgba(9,9,10,.84) 72px,rgba(9,9,10,.93))}
+  .hero .txt{display:none}
+  .cue{display:none}
+  .grid{gap:24px 22px}
+}
+@media (max-width:420px){
+  .logo span{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div class="pre" id="pre" aria-hidden="true"><b>VEYRA</b><i></i><small>Nocturne hazırlanıyor</small></div>
+<div class="halo" id="halo" aria-hidden="true"></div>
+<canvas id="scene" role="img" aria-label="Kaydırdıkça dönen 3D Veyra Nocturne akıllı saat modeli"></canvas>
+<div class="veil" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<p class="glmsg" role="status">3D sahne bu tarayıcıda açılamadı; sayfa içeriği yine de okunabilir.</p>
+
+<header class="hdr" id="hdr">
+  <a class="logo" href="#giris" aria-label="Veyra, sayfa başı">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M10.5 10.5 16 22l5.5-11.5"/></svg>
+    <span>VEYRA</span>
+  </a>
+  <nav class="nav" aria-label="Bölümler">
+    <a href="#giris">Giriş</a>
+    <a href="#teknik">Teknik özellikler</a>
+    <a href="#tasarim">Tasarım detayları</a>
+  </nav>
+  <button class="btn" type="button" data-po>Ön Sipariş Ver<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</header>
+
+<nav class="rail" aria-hidden="true">
+  <a href="#giris" tabindex="-1"><span>Giriş</span><i></i></a>
+  <a href="#teknik" tabindex="-1"><span>Teknik</span><i></i></a>
+  <a href="#tasarim" tabindex="-1"><span>Tasarım</span><i></i></a>
+</nav>
+
+<main>
+  <section id="giris">
+    <div class="block hero" data-key>
+      <div class="copy">
+        <p class="kicker">Veyra Atelier · 2027 koleksiyonu</p>
+        <h1><span>Nocturne</span></h1>
+        <p class="lead">Grade 5 titanyum, bombeli safir ve 18 ayar altından el yapımı akıllı saat.</p>
+        <p class="txt">Antrasit kasası fırçalanmış, pahları ayna gibi cilalanmış; kadranı ise bir ekranın içinde yaşayan klasik bir saat.</p>
+        <div class="facts">
+          <div><b>46<small class="u">mm</small></b><span>Kasa çapı</span></div>
+          <div><b>11,9<small class="u">mm</small></b><span>Kalınlık</span></div>
+          <div><b>250</b><span>Numaralı adet</span></div>
+        </div>
+        <div class="row">
+          <a class="more" href="#teknik">Keşfet<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+          <span class="price">₺189.000'den başlayan fiyatlarla</span>
+        </div>
+      </div>
+      <div class="cue" aria-hidden="true"><span>Kaydırın</span><i></i></div>
+    </div>
+  </section>
+
+  <section id="teknik">
+    <div class="block r" data-key>
+      <div class="copy">
+        <p class="kicker">Teknik özellikler</p>
+        <h2>Her ışıkta okunan ekran</h2>
+        <p class="txt">LTPO AMOLED panel güneş altında net kalır, karanlıkta yalnızca gereken kadar ışık verir. Her zaman açık modda saniyede bir kez yenilenerek pili korur.</p>
+        <div class="grid">
+          <div class="cell"><b><span data-count="3000">3.000</span><small class="u">nit</small></b><span>Tepe parlaklık</span></div>
+          <div class="cell"><b>1,5<small class="u">inç</small></b><span>466 × 466 piksel, 326 ppi</span></div>
+          <div class="cell"><b><span data-count="14">14</span><small class="u">gün</small></b><span>Akıllı modda pil ömrü</span></div>
+          <div class="cell"><b><span data-count="10">10</span><small class="u">ATM</small></b><span>100 metreye kadar su geçirmez</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="block" data-key>
+      <div class="copy">
+        <p class="kicker">Sensörler</p>
+        <h2>Bileğinizdeki sağlık laboratuvarı</h2>
+        <p class="txt">Kasa arkasındaki safir pencerenin altında, yeşil ve kızılötesi ışıkla çalışan sensör dizisi gün boyu ölçüm yapar.</p>
+        <dl class="specs">
+          <div><dt>Kalp ritmi ve EKG</dt><dd>8 kanallı optik sensör</dd></div>
+          <div><dt>Kan oksijeni</dt><dd>SpO₂, sürekli izleme</dd></div>
+          <div><dt>Cilt sıcaklığı</dt><dd>±0,1 °C hassasiyet</dd></div>
+          <div><dt>Konum</dt><dd>Çift frekans GPS, L1 + L5</dd></div>
+          <div><dt>Bağlantı</dt><dd>eSIM, Bluetooth 5.4, Wi‑Fi 6</dd></div>
+          <div><dt>Şarj</dt><dd>Kablosuz, %0–80 arası 45 dk</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="tasarim">
+    <div class="block r" data-key>
+      <div class="copy">
+        <p class="kicker">Tasarım detayları</p>
+        <h2>Her parça elde bitirilir</h2>
+        <ul class="details">
+          <li><h3>Seramik bezel</h3><p>Altın dolgulu rakamlar, 1.250 HV sertlikteki cilalı siyah zirkonya seramiğe işlenir; çizilmeye karşı neredeyse dokunulmazdır.</p></li>
+          <li><h3>Elmas kesim taç</h3><p>18 ayar altından tırtıklı kurma kolu, her adımda hassas bir haptik tık verir.</p></li>
+          <li><h3>Bombeli safir</h3><p>İki yüzü yansıma önleyici kaplamalı, 2 mm kalınlığında safir kristal.</p></li>
+          <li><h3>İki dokulu titanyum</h3><p>Kasa yanakları dikey fırçalanır, üst ve alt pahlar ayna parlaklığında cilalanır.</p></li>
+        </ul>
+      </div>
+    </div>
+    <div class="block" data-key>
+      <div class="copy">
+        <p class="kicker">Vurgu metali</p>
+        <h2>Altın ya da platin</h2>
+        <p class="txt">Bezel rakamları, taç, kadran indeksleri ve kayış dikişleri seçtiğiniz metalin tonunu alır. Kayış, el dikişli İtalyan dana derisidir.</p>
+        <div class="sw" role="group" aria-label="Vurgu metali">
+          <button type="button" data-accent-set="gold" aria-pressed="true"><i class="dot g"></i>18K sarı altın</button>
+          <button type="button" data-accent-set="platinum" aria-pressed="false"><i class="dot p"></i>950 platin</button>
+        </div>
+        <div class="end">
+          <button class="btn lg" type="button" data-po>Ön Sipariş Ver<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <p class="fine">Teslimatlar Mart 2027'de başlar. Rezervasyon ücretsizdir.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>© 2026 Veyra Atelier</span>
+  <span>Kurgusal marka: ürün, fiyat ve teknik bilgiler örnek içeriktir.</span>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="poTitle" aria-hidden="true">
+  <div class="dh"><p class="kicker">Rezervasyon</p><button class="x" type="button" data-close aria-label="Paneli kapat">×</button></div>
+  <form id="poForm" novalidate>
+    <h2 id="poTitle">Ön sipariş</h2>
+    <p class="txt">Veyra Nocturne · 46 mm · 2027</p>
+    <fieldset>
+      <legend>Edisyon</legend>
+      <label class="opt" for="edGold"><input type="radio" name="ed" id="edGold" value="gold" checked><i class="dot g"></i><span><b>Nocturne Or</b><small>Antrasit titanyum, 18K altın vurgular</small></span><em>₺189.000</em></label>
+      <label class="opt" for="edPlat"><input type="radio" name="ed" id="edPlat" value="platinum"><i class="dot p"></i><span><b>Nocturne Platine</b><small>Antrasit titanyum, 950 platin vurgular</small></span><em>₺214.000</em></label>
+    </fieldset>
+    <fieldset>
+      <legend>Bilek ölçüsü</legend>
+      <div class="seg">
+        <label for="szS"><input type="radio" name="sz" id="szS" value="S">S<small>140–170 mm</small></label>
+        <label for="szM"><input type="radio" name="sz" id="szM" value="M" checked>M<small>160–195 mm</small></label>
+        <label for="szL"><input type="radio" name="sz" id="szL" value="L">L<small>185–215 mm</small></label>
+      </div>
+    </fieldset>
+    <label class="field" for="poEmail"><span>E-posta</span><input id="poEmail" name="email" type="email" autocomplete="email" required placeholder="ad@ornek.com"></label>
+    <p class="err" id="poErr" hidden>Geçerli bir e-posta adresi yazın.</p>
+    <button class="btn full" type="submit">Rezervasyonu tamamla</button>
+    <p class="fine">Demo sayfa: girdiğiniz bilgiler hiçbir yere gönderilmez.</p>
+  </form>
+  <div class="done" id="poDone" hidden>
+    <svg class="ok" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
+    <h2>Teşekkürler</h2>
+    <p class="txt">Seçiminiz <b id="poEd">Nocturne Or</b>, <b id="poSz">M</b> beden. Ayrılan seri numarası <b id="poNo">Nº 087 / 250</b>.</p>
+    <p class="fine">Demo: bu özet yalnızca bu sayfada gösterilir.</p>
+    <button class="btn" type="button" data-close>Kapat</button>
+  </div>
+</aside>
+
+<script>
+{
+  const root = document.documentElement, body = document.body;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+  let isReady = false;
+  const markReady = () => {
+    if (isReady) return;
+    isReady = true;
+    $('#pre').classList.add('done');
+    requestAnimationFrame(() => root.classList.add('ready'));
+  };
+  addEventListener('veyra:ready', markReady);
+  setTimeout(markReady, 6000);
+  setTimeout(() => { if (!root.classList.contains('gl')) root.classList.add('nogl'); }, 15000);
+
+  const hdr = $('#hdr');
+  const onScroll = () => hdr.classList.toggle('scrolled', scrollY > 24);
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  const links = $$('.nav a, .rail a');
+  const sectionObserver = new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.hash === '#' + e.target.id));
+  }, { rootMargin: '-48% 0px -48% 0px' });
+  $$('main section').forEach(s => sectionObserver.observe(s));
+
+  const fmt = n => Math.round(n).toLocaleString('tr-TR');
+  const countObserver = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      countObserver.unobserve(e.target);
+      if (reduce) continue;
+      const el = e.target, to = +el.dataset.count, t0 = performance.now();
+      const step = now => {
+        const p = Math.min(1, (now - t0) / 1600);
+        el.textContent = fmt(to * (1 - (1 - p) ** 4));
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+  }, { threshold: 0.8 });
+  $$('[data-count]').forEach(el => countObserver.observe(el));
+
+  const setAccent = name => {
+    name = name === 'platinum' ? 'platinum' : 'gold';
+    root.dataset.accent = name;
+    $$('[data-accent-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.accentSet === name)));
+    $$('input[name="ed"]').forEach(r => { r.checked = r.value === name; });
+    dispatchEvent(new CustomEvent('veyra:accent', { detail: name }));
+  };
+  $$('[data-accent-set]').forEach(b => b.addEventListener('click', () => setAccent(b.dataset.accentSet)));
+  $$('input[name="ed"]').forEach(r => r.addEventListener('change', () => { if (r.checked) setAccent(r.value); }));
+
+  const drawer = $('#drawer'), scrim = $('#scrim'), form = $('#poForm'), done = $('#poDone');
+  drawer.inert = true;
+  let lastFocus = null;
+  const openPO = () => {
+    lastFocus = document.activeElement;
+    drawer.inert = false;
+    drawer.setAttribute('aria-hidden', 'false');
+    body.classList.add('po');
+    root.style.overflow = 'hidden';
+    setTimeout(() => (form.hidden ? $('.x', drawer) : $('input[name="ed"]:checked', form)).focus({ preventScroll: true }), 420);
+  };
+  const closePO = () => {
+    body.classList.remove('po');
+    drawer.setAttribute('aria-hidden', 'true');
+    drawer.inert = true;
+    root.style.overflow = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  };
+  $$('[data-po]').forEach(b => b.addEventListener('click', openPO));
+  $$('[data-close]').forEach(b => b.addEventListener('click', closePO));
+  scrim.addEventListener('click', closePO);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && body.classList.contains('po')) closePO(); });
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const email = form.elements.email;
+    const ok = email.value.trim() !== '' && email.checkValidity();
+    email.closest('.field').classList.toggle('bad', !ok);
+    $('#poErr').hidden = ok;
+    if (!ok) { email.focus(); return; }
+    $('#poEd').textContent = form.elements.ed.value === 'platinum' ? 'Nocturne Platine' : 'Nocturne Or';
+    $('#poSz').textContent = form.elements.sz.value;
+    $('#poNo').textContent = 'Nº ' + String(40 + Math.floor(Math.random() * 190)).padStart(3, '0') + ' / 250';
+    form.hidden = true;
+    done.hidden = false;
+    $('.x', drawer).focus({ preventScroll: true });
+  });
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const root = document.documentElement;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TAU = Math.PI * 2;
+const FONT = '"Segoe UI Variable Display","Segoe UI",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif';
+const SERIF = 'Georgia,"Times New Roman",serif';
+const PALETTE = {
+  gold:     { metal: '#f1cf91', thread: '#b48f4f', hi: '#f7e6bd', mid: '#d4ad68', lo: '#8c6a30', ink: '#d6b679' },
+  platinum: { metal: '#e3e5e9', thread: '#a3a8b0', hi: '#ffffff', mid: '#c6cad1', lo: '#737983', ink: '#cfd3d9' },
+};
+
+/* ---------- 2D çizim yardımcıları ---------- */
+function makeCanvas(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function spaced(ctx, text, x, y, gap) {
+  const chars = [...text], ws = chars.map(ch => ctx.measureText(ch).width);
+  let cx = x - (ws.reduce((a, b) => a + b, 0) + gap * (chars.length - 1)) / 2;
+  ctx.save(); ctx.textAlign = 'left';
+  chars.forEach((ch, i) => { ctx.fillText(ch, cx, y); cx += ws[i] + gap; });
+  ctx.restore();
+}
+function ringText(ctx, text, cx, cy, r, { center = 0, gap = 0, fill = false, bottom = false } = {}) {
+  const chars = [...text], ws = chars.map(ch => ctx.measureText(ch).width);
+  const sum = ws.reduce((a, b) => a + b, 0);
+  if (fill) gap = (TAU * r - sum) / chars.length;
+  const total = (sum + gap * chars.length) / r;
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let a = bottom ? Math.PI + center + total / 2 : center - total / 2;
+  chars.forEach((ch, i) => {
+    const step = (ws[i] + gap) / r;
+    const mid = bottom ? a - step / 2 : a + step / 2;
+    ctx.save(); ctx.translate(cx, cy);
+    if (bottom) { ctx.rotate(mid - Math.PI); ctx.translate(0, r); } else { ctx.rotate(mid); ctx.translate(0, -r); }
+    ctx.fillText(ch, 0, 0); ctx.restore();
+    a += bottom ? -step : step;
+  });
+  ctx.restore();
+}
+function heartbeat(t) {
+  const p = (t * 1.2) % 1;
+  return Math.exp(-(((p - 0.08) / 0.035) ** 2)) + 0.55 * Math.exp(-(((p - 0.26) / 0.045) ** 2));
+}
+
+/* ---------- dokular ---------- */
+function paintAnalog(ctx, S, P, now) {
+  const c = S / 2, R = S / 2;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  let g = ctx.createRadialGradient(c, c * 0.8, 0, c, c, R);
+  g.addColorStop(0, '#19191c'); g.addColorStop(0.6, '#0b0b0d'); g.addColorStop(1, '#020202');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+  // güneş ışını dokusu
+  ctx.save(); ctx.translate(c, c); ctx.lineWidth = S / 1100;
+  for (let i = 0; i < 720; i++) {
+    const a = i / 720 * TAU, s = Math.sin(a), co = -Math.cos(a);
+    ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.moveTo(s * R * 0.6, co * R * 0.6); ctx.lineTo(s * R * 0.87, co * R * 0.87); ctx.stroke();
+  }
+  ctx.restore();
+  // clous de Paris merkez
+  ctx.save();
+  ctx.beginPath(); ctx.arc(c, c, R * 0.585, 0, TAU); ctx.clip();
+  ctx.fillStyle = '#0d0d0f'; ctx.fillRect(0, 0, S, S);
+  ctx.translate(c, c); ctx.rotate(Math.PI / 4);
+  const cell = S / 60, h = cell / 2, n = Math.ceil(R * 0.6 * Math.SQRT2 / cell) + 1;
+  const tri = (x1, y1, x2, y2, x3, y3) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill(); };
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+    const x = i * cell, y = j * cell;
+    ctx.fillStyle = 'rgba(255,255,255,0.075)'; tri(x, y, x - h, y - h, x + h, y - h);
+    ctx.fillStyle = 'rgba(255,255,255,0.03)'; tri(x, y, x - h, y + h, x - h, y - h);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; tri(x, y, x + h, y - h, x + h, y + h);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; tri(x, y, x + h, y + h, x - h, y + h);
+  }
+  ctx.restore();
+  g = ctx.createRadialGradient(c, c, R * 0.18, c, c, R * 0.59);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.6)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, R * 0.585, 0, TAU); ctx.fill();
+  ctx.strokeStyle = P.lo; ctx.lineWidth = S / 600; ctx.beginPath(); ctx.arc(c, c, R * 0.588, 0, TAU); ctx.stroke();
+  // dakika rayı
+  ctx.save(); ctx.translate(c, c);
+  for (let i = 0; i < 300; i++) {
+    ctx.save(); ctx.rotate(i / 300 * TAU);
+    if (i % 25 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fillRect(-S / 520, -R * 0.94, S / 260, R * 0.06); }
+    else if (i % 5 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(-S / 1100, -R * 0.94, S / 550, R * 0.034); }
+    else { ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(-S / 2400, -R * 0.94, S / 1200, R * 0.016); }
+    ctx.restore();
+  }
+  // uygulama indeksler
+  for (let hIdx = 0; hIdx < 12; hIdx++) {
+    if (hIdx === 3) continue;
+    ctx.save(); ctx.rotate(hIdx / 12 * TAU);
+    const len = R * (hIdx % 3 === 0 ? 0.2 : 0.155), w = R * 0.036, y0 = -R * 0.84;
+    const bar = dx => {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = S / 90; ctx.shadowOffsetY = S / 260;
+      const lg = ctx.createLinearGradient(dx - w / 2, 0, dx + w / 2, 0);
+      lg.addColorStop(0, P.hi); lg.addColorStop(0.47, P.mid); lg.addColorStop(0.53, P.lo); lg.addColorStop(1, P.mid);
+      ctx.fillStyle = lg; rr(ctx, dx - w / 2, y0, w, len, w * 0.2); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(dx - w * 0.36, y0 + w * 0.3, S / 1000, len - w * 0.6);
+    };
+    if (hIdx === 0) { bar(-w * 0.85); bar(w * 0.85); } else bar(0);
+    ctx.restore();
+  }
+  ctx.restore();
+  // tarih penceresi
+  const dw = R * 0.15, dh = R * 0.112, dx = c + R * 0.705 - dw / 2, dy = c - dh / 2;
+  const fg = ctx.createLinearGradient(0, dy, 0, dy + dh);
+  fg.addColorStop(0, P.hi); fg.addColorStop(0.5, P.mid); fg.addColorStop(1, P.lo);
+  ctx.fillStyle = fg; rr(ctx, dx - S / 260, dy - S / 260, dw + S / 130, dh + S / 130, S / 180); ctx.fill();
+  ctx.fillStyle = '#050506'; rr(ctx, dx, dy, dw, dh, S / 300); ctx.fill();
+  ctx.fillStyle = '#f1efea'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `300 ${Math.round(dh * 0.7)}px ${FONT}`;
+  ctx.fillText(String(now.getDate()), dx + dw / 2, dy + dh / 2 + S / 400);
+  // yazılar
+  ctx.fillStyle = '#f3f1ec'; ctx.font = `300 ${Math.round(S * 0.046)}px ${FONT}`;
+  spaced(ctx, 'VEYRA', c, c - R * 0.36, S * 0.024);
+  ctx.fillStyle = P.ink; ctx.font = `400 ${Math.round(S * 0.0155)}px ${FONT}`;
+  spaced(ctx, 'ATELIER', c, c - R * 0.282, S * 0.011);
+  ctx.fillStyle = 'rgba(243,241,236,0.86)'; ctx.font = `300 ${Math.round(S * 0.019)}px ${FONT}`;
+  spaced(ctx, 'NOCTURNE', c, c + R * 0.3, S * 0.013);
+  ctx.fillStyle = P.ink; ctx.font = `italic 400 ${Math.round(S * 0.018)}px ${SERIF}`;
+  ctx.fillText('Nº 001 / 250', c, c + R * 0.37);
+  g = ctx.createRadialGradient(c, c, R * 0.95, c, c, R);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+}
+
+function paintData(ctx, S, P, now, bpm) {
+  const c = S / 2, R = S / 2;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const g = ctx.createRadialGradient(c, c, 0, c, c, R);
+  g.addColorStop(0, '#101012'); g.addColorStop(1, '#000');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 60; i++) {
+    const a = i / 60 * TAU, major = i % 5 === 0;
+    ctx.fillStyle = major ? P.mid : 'rgba(255,255,255,0.28)';
+    ctx.beginPath(); ctx.arc(c + Math.sin(a) * R * 0.9, c - Math.cos(a) * R * 0.9, major ? S / 290 : S / 580, 0, TAU); ctx.fill();
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const wd = now.toLocaleDateString('tr-TR', { weekday: 'long' }).toLocaleUpperCase('tr-TR');
+  const dm = now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }).toLocaleUpperCase('tr-TR');
+  ctx.fillStyle = P.mid; ctx.font = `500 ${Math.round(S * 0.027)}px ${FONT}`;
+  spaced(ctx, wd, c, c - R * 0.53, S * 0.011);
+  ctx.fillStyle = 'rgba(240,238,233,0.72)'; ctx.font = `400 ${Math.round(S * 0.027)}px ${FONT}`;
+  spaced(ctx, dm, c, c - R * 0.45, S * 0.007);
+  const hh = String(now.getHours()).padStart(2, '0'), mm = String(now.getMinutes()).padStart(2, '0');
+  ctx.fillStyle = '#f5f3ee'; ctx.font = `200 ${Math.round(S * 0.235)}px ${FONT}`;
+  ctx.fillText(`${hh}:${mm}`, c, c - R * 0.07);
+  ctx.fillStyle = P.mid; ctx.fillRect(c - R * 0.08, c + R * 0.14, R * 0.16, S / 680);
+  const comps = [
+    { x: c - R * 0.42, pct: 0.78, big: '%78', label: 'AKTİVİTE', col: P.mid },
+    { x: c, pct: bpm / 180, big: String(bpm), label: 'BPM', col: '#ecebe6' },
+    { x: c + R * 0.42, pct: 0.86, big: '14G', label: 'PİL', col: P.hi },
+  ];
+  for (const o of comps) {
+    const y = c + R * 0.43, r = R * 0.135;
+    ctx.lineWidth = S / 200; ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.beginPath(); ctx.arc(o.x, y, r, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = o.col; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(o.x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * o.pct); ctx.stroke(); ctx.lineCap = 'butt';
+    ctx.fillStyle = '#f2f0eb'; ctx.font = `300 ${Math.round(S * 0.042)}px ${FONT}`; ctx.fillText(o.big, o.x, y - R * 0.012);
+    ctx.fillStyle = 'rgba(240,238,233,0.55)'; ctx.font = `500 ${Math.round(S * 0.016)}px ${FONT}`;
+    spaced(ctx, o.label, o.x, y + R * 0.055, S * 0.004);
+  }
+}
+
+function paintBezel(colorCtx, mrCtx, S, rIn, rOut) {
+  const c = S / 2, k = c / rOut, band = (rOut - rIn) * k, rMid = (rIn + rOut) / 2 * k;
+  colorCtx.fillStyle = '#000'; colorCtx.fillRect(0, 0, S, S);
+  mrCtx.fillStyle = 'rgb(0,28,0)'; mrCtx.fillRect(0, 0, S, S);
+  const marks = (ctx, fill) => {
+    ctx.save(); ctx.translate(c, c); ctx.fillStyle = fill;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `500 ${Math.round(band * 0.56)}px ${FONT}`;
+    for (let i = 0; i < 60; i++) {
+      ctx.save(); ctx.rotate(i / 60 * TAU);
+      if (i === 0) {
+        const top = -rOut * k + band * 0.14, th = band * 0.62, tw = th * 1.05;
+        ctx.beginPath(); ctx.moveTo(-tw / 2, top); ctx.lineTo(tw / 2, top); ctx.lineTo(0, top + th); ctx.closePath(); ctx.fill();
+      } else if (i % 10 === 0) {
+        ctx.fillText(String(i), 0, -rMid + band * 0.02);
+      } else if (i % 5 === 0) {
+        const w = band * 0.11, hgt = band * 0.42; ctx.fillRect(-w / 2, -rMid - hgt / 2, w, hgt);
+      } else {
+        const w = band * 0.04, hgt = band * 0.22; ctx.fillRect(-w / 2, -rOut * k + band * 0.14, w, hgt);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+  marks(colorCtx, '#ffffff');
+  marks(mrCtx, 'rgb(0,72,255)');
+}
+
+function paintRehaut(ctx, S, rIn, rOut) {
+  const c = S / 2, k = c / rOut, band = (rOut - rIn) * k;
+  ctx.fillStyle = '#121214'; ctx.fillRect(0, 0, S, S);
+  ctx.save(); ctx.translate(c, c);
+  for (let i = 0; i < 120; i++) {
+    ctx.save(); ctx.rotate(i / 120 * TAU);
+    const major = i % 10 === 0, mid = i % 2 === 0;
+    ctx.fillStyle = major ? 'rgba(255,255,255,0.85)' : mid ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.22)';
+    const w = major ? S / 420 : S / 900, len = band * (major ? 0.45 : mid ? 0.3 : 0.2);
+    ctx.fillRect(-w / 2, -rOut * k + S / 300, w, len);
+    ctx.restore();
+  }
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.font = `400 ${Math.round(band * 0.26)}px ${FONT}`;
+  const rt = (rIn + (rOut - rIn) * 0.28) * k;
+  ringText(ctx, 'VEYRA', c, c, rt, { gap: S / 160 });
+  ringText(ctx, 'SAPHIR · TITANE', c, c, rt, { gap: S / 260, bottom: true });
+}
+
+function paintCaseback(ctx, S, RB, P) {
+  const c = S / 2, k = c / RB;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const g = ctx.createRadialGradient(c, c, 0, c, c, c);
+  g.addColorStop(0, '#161619'); g.addColorStop(1, '#0a0a0b');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+  ctx.lineWidth = S / 1400;
+  for (let r = 0.5; r < 0.93; r += 0.0055) {
+    ctx.strokeStyle = `rgba(255,255,255,${(0.012 + 0.014 * ((r * 997) % 1)).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(c, c, r * k, 0, TAU); ctx.stroke();
+  }
+  ctx.strokeStyle = P.mid; ctx.lineWidth = 0.012 * k;
+  ctx.beginPath(); ctx.arc(c, c, 0.462 * k, 0, TAU); ctx.stroke();
+  ctx.fillStyle = 'rgba(210,208,203,0.8)'; ctx.font = `400 ${Math.round(0.034 * k)}px ${FONT}`;
+  ringText(ctx, 'VEYRA ATELIER · NOCTURNE · Nº 001 / 250 · GRADE 5 TITANIUM · SAPPHIRE · 10 ATM · CERAMIC · ', c, c, 0.72 * k, { fill: true });
+  ctx.fillStyle = 'rgba(210,208,203,0.55)'; ctx.font = `400 ${Math.round(0.024 * k)}px ${FONT}`;
+  ringText(ctx, 'V-SENSE ARRAY · GEN 2', c, c, 0.56 * k, { gap: 0.004 * k });
+  ringText(ctx, 'DESIGNED IN GENEVA · FINISHED BY HAND', c, c, 0.56 * k, { gap: 0.004 * k, bottom: true });
+}
+
+function paintSensor(c1, c2, S, RS) {
+  const c = S / 2, k = c / RS;
+  const g = c1.createRadialGradient(c, c * 0.85, 0, c, c, c);
+  g.addColorStop(0, '#16171c'); g.addColorStop(1, '#050506');
+  c1.fillStyle = g; c1.fillRect(0, 0, S, S);
+  c1.lineWidth = S / 900;
+  for (let r = 0.3; r < 0.43; r += 0.008) { c1.strokeStyle = 'rgba(255,255,255,0.045)'; c1.beginPath(); c1.arc(c, c, r * k, 0, TAU); c1.stroke(); }
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + i * Math.PI / 2, x = c + Math.sin(a) * 0.23 * k, y = c - Math.cos(a) * 0.23 * k, s = 0.1 * k;
+    const gg = c1.createLinearGradient(x - s / 2, y - s / 2, x + s / 2, y + s / 2);
+    gg.addColorStop(0, '#2c3350'); gg.addColorStop(0.5, '#151a2b'); gg.addColorStop(1, '#0a0c14');
+    c1.fillStyle = gg; rr(c1, x - s / 2, y - s / 2, s, s, s * 0.16); c1.fill();
+    c1.strokeStyle = 'rgba(170,180,230,0.3)'; c1.lineWidth = S / 700; c1.stroke();
+    c1.strokeStyle = 'rgba(120,130,190,0.18)'; c1.lineWidth = 1;
+    for (let q = 1; q < 4; q++) { c1.beginPath(); c1.moveTo(x - s / 2 + q * s / 4, y - s / 2); c1.lineTo(x - s / 2 + q * s / 4, y + s / 2); c1.stroke(); }
+  }
+  c1.strokeStyle = 'rgba(255,255,255,0.14)'; c1.lineWidth = S / 300;
+  c1.beginPath(); c1.arc(c, c, 0.115 * k, 0, TAU); c1.stroke();
+  c1.strokeStyle = 'rgba(255,255,255,0.08)';
+  c1.beginPath(); c1.arc(c, c, 0.36 * k, 0, TAU); c1.stroke();
+  const LEDS = [[-0.045, 0, [60, 255, 140]], [0.045, 0, [60, 255, 140]], [0, -0.05, [255, 60, 50]], [0, 0.05, [255, 60, 50]]];
+  for (const [dx, dy] of LEDS) { c1.fillStyle = '#2a2d33'; c1.beginPath(); c1.arc(c + dx * k, c + dy * k, 0.018 * k, 0, TAU); c1.fill(); }
+  c2.fillStyle = '#000'; c2.fillRect(0, 0, S, S);
+  c2.globalCompositeOperation = 'lighter';
+  for (const [dx, dy, [r, gr, b]] of LEDS) {
+    const x = c + dx * k, y = c + dy * k, rad = 0.1 * k;
+    const rg = c2.createRadialGradient(x, y, 0, x, y, rad);
+    rg.addColorStop(0, `rgba(${r},${gr},${b},1)`); rg.addColorStop(0.16, `rgba(${r},${gr},${b},0.75)`);
+    rg.addColorStop(0.45, `rgba(${r},${gr},${b},0.12)`); rg.addColorStop(1, `rgba(${r},${gr},${b},0)`);
+    c2.fillStyle = rg; c2.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  c2.globalCompositeOperation = 'source-over';
+}
+
+function paintEmblem(colorCtx, mrCtx, S) {
+  for (const [ctx, bg, fg] of [[colorCtx, '#000', '#fff'], [mrCtx, 'rgb(0,40,0)', 'rgb(0,70,255)']]) {
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, S, S);
+    ctx.strokeStyle = fg; ctx.lineWidth = S * 0.035;
+    ctx.beginPath(); ctx.arc(S / 2, S / 2, S * 0.4, 0, TAU); ctx.stroke();
+    ctx.lineWidth = S * 0.05; ctx.lineJoin = 'miter';
+    ctx.beginPath(); ctx.moveTo(S * 0.33, S * 0.32); ctx.lineTo(S * 0.5, S * 0.7); ctx.lineTo(S * 0.67, S * 0.32); ctx.stroke();
+  }
+}
+
+function paintLeather(ctx, S) {
+  ctx.fillStyle = '#7a7a7a'; ctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 7000; i++) {
+    const x = Math.random() * S, y = Math.random() * S, r = 0.8 + Math.random() * 2.8, v = (70 + Math.random() * 110) | 0;
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      if (x + ox < -4 || x + ox > S + 4 || y + oy < -4 || y + oy > S + 4) continue;
+      ctx.beginPath(); ctx.arc(x + ox, y + oy, r, 0, TAU); ctx.fill();
+    }
+  }
+}
+
+/* ---------- geometri yardımcıları ---------- */
+function lathe(path, div = 12, seg = 200) {
+  const g = new THREE.LatheGeometry(path.getPoints(div), seg);
+  g.rotateX(Math.PI / 2);
+  return g;
+}
+function planarUV(geo, R, mirror = false) {
+  const p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, ((mirror ? -p.getX(i) : p.getX(i)) / R + 1) / 2, (p.getY(i) / R + 1) / 2);
+  uv.needsUpdate = true;
+  return geo;
+}
+function cone(rIn, rOut, zIn, zOut, segs = 256) {
+  const g = new THREE.RingGeometry(rIn, rOut, segs, 3), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const r = Math.hypot(p.getX(i), p.getY(i));
+    p.setZ(i, THREE.MathUtils.lerp(zIn, zOut, (r - rIn) / (rOut - rIn)));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function pill(r, h, b, seg = 48) {
+  const p = new THREE.Path();
+  p.moveTo(0.0001, 0); p.lineTo(r - b, 0); p.quadraticCurveTo(r, 0, r, b);
+  p.lineTo(r, h - b); p.quadraticCurveTo(r, h, r - b, h); p.lineTo(0.0001, h);
+  return new THREE.LatheGeometry(p.getPoints(6), seg);
+}
+function creased(g, angle) { g.scale(100, 100, 100); const out = toCreasedNormals(g, angle); out.scale(0.01, 0.01, 0.01); return out; }
+function roundedRect(path, x, y, w, h, r) {
+  path.moveTo(x + r, y); path.lineTo(x + w - r, y); path.quadraticCurveTo(x + w, y, x + w, y + r);
+  path.lineTo(x + w, y + h - r); path.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  path.lineTo(x + r, y + h); path.quadraticCurveTo(x, y + h, x, y + h - r);
+  path.lineTo(x, y + r); path.quadraticCurveTo(x, y, x + r, y);
+}
+function orientToNormals(geo) {
+  const p = geo.attributes.position, n = geo.attributes.normal, idx = geo.index.array;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), fn = new THREE.Vector3(), vn = new THREE.Vector3(), t = new THREE.Vector3();
+  for (let i = 0; i < idx.length; i += 3) {
+    a.fromBufferAttribute(p, idx[i]); b.fromBufferAttribute(p, idx[i + 1]); c.fromBufferAttribute(p, idx[i + 2]);
+    fn.subVectors(b, a).cross(t.subVectors(c, a));
+    vn.fromBufferAttribute(n, idx[i]);
+    vn.add(t.fromBufferAttribute(n, idx[i + 1]));
+    vn.add(t.fromBufferAttribute(n, idx[i + 2]));
+    if (fn.dot(vn) < 0) { const s = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = s; }
+  }
+}
+
+/* ---------- kayış ---------- */
+function strapFrames(sign) {
+  const start = 0.94, straight = 0.34, R = 3.2, th0 = -0.1, thEnd = -1.3, N = 300;
+  const L = straight + (th0 - thEnd) * R, ds = L / N, frames = [];
+  let y = start, z = -0.15, th = th0;
+  for (let i = 0; i <= N; i++) {
+    const s = i * ds;
+    frames.push({
+      s,
+      pos: new THREE.Vector3(0, y * sign, z),
+      tan: new THREE.Vector3(0, Math.cos(th) * sign, Math.sin(th)),
+      nor: new THREE.Vector3(0, -Math.sin(th) * sign, Math.cos(th)),
+    });
+    const kap = s + ds / 2 > straight ? 1 / R : 0, thm = th - kap * ds / 2;
+    y += Math.cos(thm) * ds; z += Math.sin(thm) * ds; th -= kap * ds;
+  }
+  return { frames, L };
+}
+function strapDims(s, L, tip) {
+  const t = s / L;
+  let hw = THREE.MathUtils.lerp(0.462, 0.41, t), ht = THREE.MathUtils.lerp(0.046, 0.034, t);
+  if (tip) {
+    const t0 = L - 0.4;
+    if (s > t0) { const u = Math.min(1, (s - t0) / 0.4); hw *= Math.sqrt(Math.max(0, 1 - u * u)); ht *= 1 - 0.3 * u; }
+  }
+  return { hw: Math.max(hw, 0.002), ht };
+}
+function section(hw, ht, rc, A = 5, B = 8) {
+  const out = [];
+  const arc = (cx, cy, a0, a1) => { for (let i = 0; i <= A; i++) { const a = a0 + (a1 - a0) * i / A; out.push([cx + rc * Math.cos(a), cy + rc * Math.sin(a), Math.cos(a), Math.sin(a)]); } };
+  const line = (x0, y0, x1, y1, nx, ny, n) => { for (let i = 1; i < n; i++) { const t = i / n; out.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, nx, ny]); } };
+  arc(hw - rc, -ht + rc, -Math.PI / 2, 0);
+  line(hw, -ht + rc, hw, ht - rc, 1, 0, 2);
+  arc(hw - rc, ht - rc, 0, Math.PI / 2);
+  line(hw - rc, ht, -hw + rc, ht, 0, 1, B);
+  arc(-hw + rc, ht - rc, Math.PI / 2, Math.PI);
+  line(-hw, ht - rc, -hw, -ht + rc, -1, 0, 2);
+  arc(-hw + rc, -ht + rc, Math.PI, Math.PI * 1.5);
+  line(-hw + rc, -ht, hw - rc, -ht, 0, -1, B);
+  out.push(out[0].slice());
+  return out;
+}
+function strapGeometry({ frames, L }, tip) {
+  const X = new THREE.Vector3(1, 0, 0), P = new THREE.Vector3(), Nn = new THREE.Vector3();
+  const pos = [], nor = [], uv = [], index = [];
+  let K = 0;
+  for (const f of frames) {
+    const { hw, ht } = strapDims(f.s, L, tip);
+    const rc = Math.min(ht * 0.92, hw * 0.98, 0.036);
+    const sec = section(hw, ht, rc);
+    K = sec.length;
+    let per = 0;
+    sec.forEach((q, j) => {
+      if (j > 0) per += Math.hypot(q[0] - sec[j - 1][0], q[1] - sec[j - 1][1]);
+      P.copy(f.pos).addScaledVector(X, q[0]).addScaledVector(f.nor, q[1]);
+      Nn.copy(X).multiplyScalar(q[2]).addScaledVector(f.nor, q[3]).normalize();
+      pos.push(P.x, P.y, P.z); nor.push(Nn.x, Nn.y, Nn.z); uv.push(f.s / 0.3, per / 0.3);
+    });
+  }
+  const rings = frames.length;
+  for (let i = 0; i < rings - 1; i++) for (let j = 0; j < K - 1; j++) {
+    const a = i * K + j, b = a + 1, c = a + K, d = c + 1;
+    index.push(a, c, b, b, c, d);
+  }
+  if (!tip) {
+    const f = frames[rings - 1], base = pos.length / 3, startV = (rings - 1) * K;
+    pos.push(f.pos.x, f.pos.y, f.pos.z); nor.push(f.tan.x, f.tan.y, f.tan.z); uv.push(0, 0);
+    for (let j = 0; j < K; j++) {
+      pos.push(pos[(startV + j) * 3], pos[(startV + j) * 3 + 1], pos[(startV + j) * 3 + 2]);
+      nor.push(f.tan.x, f.tan.y, f.tan.z); uv.push(0, 0);
+    }
+    for (let j = 0; j < K - 1; j++) index.push(base, base + 1 + j, base + 2 + j);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  orientToNormals(geo);
+  return geo;
+}
+function sampleFrame({ frames, L }, s) {
+  const N = frames.length - 1, x = THREE.MathUtils.clamp(s / L * N, 0, N - 1e-6), i = Math.floor(x), u = x - i;
+  const A = frames[i], B = frames[i + 1];
+  return { pos: A.pos.clone().lerp(B.pos, u), tan: A.tan.clone().lerp(B.tan, u).normalize(), nor: A.nor.clone().lerp(B.nor, u).normalize() };
+}
+
+/* ---------- stüdyo ortamı ---------- */
+function studioEnvironment(renderer) {
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(40, 40, 40), new THREE.MeshBasicMaterial({ color: 0x0b0b0d, side: THREE.BackSide })));
+  const plane = new THREE.PlaneGeometry(1, 1);
+  const panel = (w, h, x, y, z, k, col = 0xffffff) => {
+    const m = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.scale.set(w, h, 1); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m);
+  };
+  panel(10, 5, 0, 9, 1.5, 2.2);
+  panel(1.6, 11, -8, 1.5, 3.5, 4.5, 0xfff0db);
+  panel(1.1, 11, 8.5, 1, -2.5, 3.4, 0xe3ebff);
+  panel(14, 0.8, 0, 3.5, -9, 2.8);
+  panel(7, 2, 0, -3, 9, 0.6);
+  panel(12, 6, 0, -9, 0, 0.28, 0xd7ae6b);
+  panel(0.8, 0.8, 4.5, 5.5, 6.5, 16);
+  panel(0.6, 0.6, -5.5, -1.2, 6.5, 10);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const tex = pmrem.fromScene(env, 0.03).texture;
+  pmrem.dispose();
+  return tex;
+}
+
+/* ---------- sahne ---------- */
+function boot() {
+  const canvas = document.getElementById('scene');
+  const halo = document.getElementById('halo');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  // kanvasın gerçek boyutu: kaydırma çubuğu genişliği innerWidth'e dahildir, kanvasa değil
+  let W = canvas.clientWidth || innerWidth, H = canvas.clientHeight || innerHeight;
+  let dpr = Math.min(devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(W, H, false);
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, W / H, 0.1, 80);
+  camera.position.set(0, 0, 8);
+  scene.environment = studioEnvironment(renderer);
+
+  const key = new THREE.DirectionalLight(0xfff1de, 2.0); key.position.set(-3, 4, 5);
+  const rim = new THREE.DirectionalLight(0xdde7ff, 1.4); rim.position.set(4, 1.5, -4);
+  const top = new THREE.DirectionalLight(0xffffff, 0.6); top.position.set(0.5, 6, 1);
+  scene.add(key, rim, top);
+
+  let accent = root.dataset.accent === 'platinum' ? 'platinum' : 'gold';
+  let pal = PALETTE[accent];
+  const big = Math.min(screen.width, screen.height) >= 700;
+  const DS = big ? 2048 : 1024, BS = big ? 2048 : 1024;
+
+  const tex = (cv, srgb = true, repeat = false) => {
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.anisotropy = aniso;
+    if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  };
+
+  const analogCv = makeCanvas(DS), dataCv = makeCanvas(DS);
+  const analogCtx = analogCv.getContext('2d'), dataCtx = dataCv.getContext('2d');
+  let bpm = 72;
+  paintAnalog(analogCtx, DS, pal, new Date());
+  paintData(dataCtx, DS, pal, new Date(), bpm);
+  const analogTex = tex(analogCv), dataTex = tex(dataCv);
+
+  const BZ_IN = 0.893, BZ_OUT = 0.999, RH_IN = 0.8, RH_OUT = 0.871, CB_R = 0.95, SN_R = 0.44;
+  const bzCol = makeCanvas(BS), bzMR = makeCanvas(BS);
+  paintBezel(bzCol.getContext('2d'), bzMR.getContext('2d'), BS, BZ_IN, BZ_OUT);
+  const rhCv = makeCanvas(BS); paintRehaut(rhCv.getContext('2d'), BS, RH_IN, RH_OUT);
+  const cbCv = makeCanvas(BS), cbCtx = cbCv.getContext('2d'); paintCaseback(cbCtx, BS, CB_R, pal);
+  const snCol = makeCanvas(1024), snEm = makeCanvas(1024); paintSensor(snCol.getContext('2d'), snEm.getContext('2d'), 1024, SN_R);
+  const emCol = makeCanvas(512), emMR = makeCanvas(512); paintEmblem(emCol.getContext('2d'), emMR.getContext('2d'), 512);
+  const lthCv = makeCanvas(512); paintLeather(lthCv.getContext('2d'), 512);
+  const T = {
+    bzCol: tex(bzCol), bzMR: tex(bzMR, false), rh: tex(rhCv), cb: tex(cbCv),
+    snCol: tex(snCol), snEm: tex(snEm), emCol: tex(emCol), emMR: tex(emMR, false), lth: tex(lthCv, false, true),
+  };
+
+  const M = {
+    ti: new THREE.MeshPhysicalMaterial({ color: '#3c3e43', metalness: 1, roughness: 0.34, anisotropy: 0.8, anisotropyRotation: Math.PI / 2 }),
+    tiPol: new THREE.MeshPhysicalMaterial({ color: '#54565c', metalness: 1, roughness: 0.08 }),
+    gold: new THREE.MeshPhysicalMaterial({ color: pal.metal, metalness: 1, roughness: 0.13 }),
+    insert: new THREE.MeshPhysicalMaterial({ color: pal.metal, map: T.bzCol, metalness: 1, metalnessMap: T.bzMR, roughness: 1, roughnessMap: T.bzMR, clearcoat: 1, clearcoatRoughness: 0.03 }),
+    rehaut: new THREE.MeshStandardMaterial({ map: T.rh, roughness: 0.7, metalness: 0 }),
+    crystal: new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0, transmission: 1, thickness: 0.05, ior: 1.77, iridescence: 0.14, iridescenceIOR: 1.3, iridescenceThicknessRange: [110, 170], specularIntensity: 1, envMapIntensity: 1.25 }),
+    ceramic: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: T.cb, roughness: 0.34, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.1 }),
+    sensor: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: T.snCol, emissive: 0xffffff, emissiveMap: T.snEm, emissiveIntensity: 0, roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02 }),
+    emblem: new THREE.MeshPhysicalMaterial({ color: pal.metal, map: T.emCol, metalness: 1, metalnessMap: T.emMR, roughness: 1, roughnessMap: T.emMR, clearcoat: 1, clearcoatRoughness: 0.05 }),
+    leather: new THREE.MeshPhysicalMaterial({ color: '#0c0c0e', roughness: 0.66, metalness: 0, bumpMap: T.lth, bumpScale: 0.8, sheen: 0.4, sheenRoughness: 0.5, sheenColor: new THREE.Color('#26262b'), clearcoat: 0.06, clearcoatRoughness: 0.6 }),
+    thread: new THREE.MeshStandardMaterial({ color: pal.thread, roughness: 0.5, metalness: 0.4 }),
+    hole: new THREE.MeshStandardMaterial({ color: '#010101', roughness: 0.95 }),
+    slot: new THREE.MeshStandardMaterial({ color: '#050505', roughness: 0.6, metalness: 0.5 }),
+  };
+  const displayMat = new THREE.ShaderMaterial({
+    uniforms: { uA: { value: analogTex }, uB: { value: dataTex }, uMix: { value: 0 }, uGain: { value: 1.45 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D uA; uniform sampler2D uB; uniform float uMix; uniform float uGain; varying vec2 vUv;
+      void main(){
+        float d = length(vUv - 0.5) * 2.0;
+        float w = 0.25, r0 = uMix * (1.0 + w) - w;
+        float m = 1.0 - smoothstep(r0, r0 + w, d);
+        vec3 col = mix(texture2D(uA, vUv).rgb, texture2D(uB, vUv).rgb, m) * uGain;
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+
+  const pivot = new THREE.Group(), watch = new THREE.Group();
+  pivot.add(watch); scene.add(pivot);
+  const add = (geo, mat, parent = watch) => { const m = new THREE.Mesh(geo, mat); parent.add(m); return m; };
+
+  // kasa: cilalı alt pah, fırçalı yanak, cilalı üst pah
+  let p = new THREE.Path();
+  p.moveTo(0.9, -0.272); p.lineTo(0.972, -0.272); p.quadraticCurveTo(1.014, -0.272, 1.034, -0.232); p.lineTo(1.046, -0.2);
+  add(lathe(p), M.tiPol);
+  p = new THREE.Path();
+  p.moveTo(1.046, -0.2); p.bezierCurveTo(1.064, -0.14, 1.072, -0.04, 1.066, 0.05); p.quadraticCurveTo(1.062, 0.092, 1.054, 0.118);
+  add(lathe(p, 20), M.ti);
+  p = new THREE.Path();
+  p.moveTo(1.054, 0.118); p.quadraticCurveTo(1.042, 0.152, 1.012, 0.163); p.quadraticCurveTo(1.0, 0.168, 0.98, 0.168); p.lineTo(0.93, 0.168);
+  add(lathe(p), M.tiPol);
+
+  // altın bezel halkası, seramik ara, iç dudak
+  p = new THREE.Path();
+  p.moveTo(0.958, 0.166); p.lineTo(1.02, 0.166); p.quadraticCurveTo(1.046, 0.166, 1.05, 0.188);
+  p.lineTo(1.051, 0.203); p.quadraticCurveTo(1.051, 0.225, 1.029, 0.2275); p.lineTo(0.999, 0.2265); p.lineTo(0.996, 0.215);
+  add(lathe(p), M.gold);
+  add(cone(BZ_IN, BZ_OUT, 0.2385, 0.2245), M.insert);
+  p = new THREE.Path();
+  p.moveTo(0.897, 0.228); p.lineTo(0.897, 0.2375); p.quadraticCurveTo(0.897, 0.2435, 0.89, 0.2435);
+  p.lineTo(0.879, 0.2435); p.quadraticCurveTo(0.872, 0.2435, 0.8715, 0.236); p.lineTo(0.87, 0.212);
+  add(lathe(p, 8), M.gold);
+
+  // rehaut, ekran, kristal
+  add(cone(RH_IN, RH_OUT, 0.1705, 0.2125), M.rehaut);
+  const display = add(new THREE.CircleGeometry(0.8005, 192), displayMat);
+  display.position.z = 0.1705;
+  {
+    const a = 0.872, h = 0.05, Rs = (a * a + h * h) / (2 * h), th = Math.asin(a / Rs);
+    const g = new THREE.SphereGeometry(Rs, 160, 18, 0, TAU, 0, th);
+    g.rotateX(Math.PI / 2); g.translate(0, 0, 0.214 + h - Rs);
+    add(g, M.crystal);
+  }
+
+  // akrep, yelkovan, saniye
+  const handHi = new THREE.MeshBasicMaterial({ color: pal.hi }), handMid = new THREE.MeshBasicMaterial({ color: pal.mid });
+  const hands = new THREE.Group(); hands.position.z = 0.1715; watch.add(hands);
+  const handPair = (len, w, tail, z) => {
+    const grp = new THREE.Group(); grp.position.z = z; hands.add(grp);
+    const l = new THREE.Shape(); l.moveTo(0, -tail); l.lineTo(-w, len * 0.12); l.lineTo(0, len); l.closePath();
+    const r = new THREE.Shape(); r.moveTo(0, -tail); r.lineTo(0, len); r.lineTo(w, len * 0.12); r.closePath();
+    grp.add(new THREE.Mesh(new THREE.ShapeGeometry(l), handHi), new THREE.Mesh(new THREE.ShapeGeometry(r), handMid));
+    return grp;
+  };
+  const hourHand = handPair(0.4, 0.034, 0.06, 0.002);
+  const minHand = handPair(0.62, 0.026, 0.07, 0.005);
+  const secHand = new THREE.Group(); secHand.position.z = 0.008; hands.add(secHand);
+  secHand.add(new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.82).translate(0, 0.27, 0), handHi));
+  secHand.add(new THREE.Mesh(new THREE.CircleGeometry(0.024, 32).translate(0, -0.1, 0), handHi));
+  add(new THREE.CircleGeometry(0.03, 40).translate(0, 0, 0.011), handMid, hands);
+  add(new THREE.CircleGeometry(0.011, 24).translate(0, 0, 0.012), M.hole, hands);
+
+  // kasa arkası: seramik kubbe, safir sensör penceresi, vidalar
+  p = new THREE.Path();
+  p.moveTo(SN_R, -0.362); p.bezierCurveTo(0.6, -0.356, 0.78, -0.338, 0.892, -0.312);
+  p.quadraticCurveTo(0.935, -0.302, 0.942, -0.282); p.lineTo(0.946, -0.258);
+  add(planarUV(lathe(p, 16), CB_R, true), M.ceramic);
+  {
+    const a = SN_R, h = 0.036, Rs = (a * a + h * h) / (2 * h), th = Math.asin(a / Rs);
+    const g = new THREE.SphereGeometry(Rs, 128, 14, 0, TAU, 0, th);
+    g.rotateX(-Math.PI / 2); g.translate(0, 0, Rs - h - 0.362);
+    add(planarUV(g, SN_R, true), M.sensor);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + i * Math.PI / 2, x = Math.cos(a) * 0.86, y = Math.sin(a) * 0.86;
+    const s = add(pill(0.034, 0.016, 0.006, 32).rotateX(-Math.PI / 2), M.gold);
+    s.position.set(x, y, -0.31);
+    const slot = add(new THREE.BoxGeometry(0.05, 0.008, 0.006), M.slot);
+    slot.position.set(x, y, -0.326); slot.rotation.z = a + 0.6;
+  }
+
+  // taç ve basmalar
+  {
+    const teeth = 28, rO = 0.152, rI = 0.138, steps = teeth * 6, sh = new THREE.Shape();
+    for (let i = 0; i < steps; i++) {
+      const a = i / steps * TAU, kk = 0.5 + 0.5 * Math.cos(a * teeth), r = rI + (rO - rI) * Math.pow(kk, 0.7);
+      i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    let g = new THREE.ExtrudeGeometry(sh, { depth: 0.095, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.009, bevelSegments: 4, curveSegments: 1 });
+    g.rotateY(Math.PI / 2);
+    g = creased(g, 0.45);
+    const crown = add(g, M.gold); crown.position.set(1.105, 0, -0.05);
+    const tube = add(pill(0.046, 0.08, 0.008, 40).rotateZ(-Math.PI / 2), M.tiPol); tube.position.set(1.035, 0, -0.05);
+    const cap = add(new THREE.CircleGeometry(0.118, 64).rotateY(Math.PI / 2), M.emblem); cap.position.set(1.2155, 0, -0.05);
+    for (const a of [Math.PI / 6, -Math.PI / 6]) {
+      const grp = new THREE.Group(); grp.rotation.z = a; watch.add(grp);
+      const stem = add(pill(0.054, 0.1, 0.01, 40).rotateZ(-Math.PI / 2), M.tiPol, grp); stem.position.set(1.03, 0, -0.05);
+      const top = add(pill(0.068, 0.05, 0.016, 48).rotateZ(-Math.PI / 2), M.gold, grp); top.position.set(1.12, 0, -0.05);
+    }
+  }
+
+  // kulplar
+  {
+    const s = new THREE.Shape();
+    s.moveTo(0.78, 0.118);
+    s.bezierCurveTo(0.98, 0.124, 1.17, 0.078, 1.284, -0.034);
+    s.quadraticCurveTo(1.34, -0.09, 1.323, -0.165);
+    s.quadraticCurveTo(1.306, -0.228, 1.236, -0.228);
+    s.bezierCurveTo(1.12, -0.228, 0.99, -0.206, 0.86, -0.216);
+    s.lineTo(0.78, 0.118);
+    let g = new THREE.ExtrudeGeometry(s, { depth: 0.092, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.014, bevelSegments: 5, curveSegments: 30 });
+    g.translate(0, 0, -0.046);
+    g.applyMatrix4(new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1));
+    g = creased(g, 0.7);
+    for (const side of [1, -1]) for (const end of [1, -1]) {
+      const lug = add(g, [M.ti, M.tiPol]);
+      lug.position.x = side * 0.541;
+      if (end < 0) lug.rotation.z = Math.PI;
+    }
+  }
+
+  // kayışlar ve dikişler
+  {
+    const straps = [strapFrames(1), strapFrames(-1)];
+    const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(), m = new THREE.Matrix4(), sc = new THREE.Matrix4().makeScale(1, 1, 0.55);
+    const stitches = [];
+    for (const strap of straps) {
+      add(strapGeometry(strap, true), M.leather);
+      for (let s = 0.4; s < strap.L - 0.5; s += 0.056) {
+        const f = sampleFrame(strap, s), { hw, ht } = strapDims(s, strap.L, true);
+        Z.crossVectors(X, f.tan);
+        for (const side of [-1, 1]) {
+          m.makeBasis(X, f.tan, Z).multiply(sc);
+          m.setPosition(f.pos.clone().addScaledVector(X, side * (hw - 0.05)).addScaledVector(f.nor, ht + 0.0015));
+          stitches.push(m.clone());
+        }
+      }
+    }
+    const stitchMesh = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.0075, 0.024, 3, 8), M.thread, stitches.length);
+    stitches.forEach((mm, i) => stitchMesh.setMatrixAt(i, mm));
+    watch.add(stitchMesh);
+  }
+
+  /* ---------- kaydırma kareleri ---------- */
+  const KEYS = [
+    { rx: -0.16, ry: -0.62, rz: 0.12, sx: 0.42, sy: 0.0, dist: 8.4, fx: 0, fy: 0, fz: 0, dial: 0, led: 0, env: 0.0 },
+    { rx: -0.1, ry: 0.32, rz: -0.06, sx: -0.5, sy: 0.02, dist: 6.4, fx: 0, fy: 0, fz: 0.17, dial: 1, led: 0, env: 0.6 },
+    { rx: 0.24, ry: Math.PI - 0.42, rz: 0.1, sx: 0.42, sy: 0.0, dist: 6.6, fx: 0, fy: 0, fz: -0.3, dial: 1, led: 1, env: 1.2 },
+    { rx: -0.46, ry: Math.PI * 1.5 + 0.55, rz: 0.18, sx: -0.36, sy: -0.04, dist: 3.9, fx: 0.96, fy: 0.16, fz: 0.06, dial: 0, led: 0, env: 1.8 },
+    { rx: -0.24, ry: TAU - 0.46, rz: 0.1, sx: 0.42, sy: 0.0, dist: 8.2, fx: 0, fy: 0, fz: 0, dial: 0, led: 0, env: 2.4 },
+  ];
+  const keyEls = [...document.querySelectorAll('[data-key]')];
+  let anchors = keyEls.map((_, i) => i * innerHeight);
+  const narrowMQ = matchMedia('(max-width: 860px)');
+  const computeAnchors = () => {
+    const maxY = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    anchors = keyEls.map(el => {
+      let y;
+      if (narrowMQ.matches) {
+        // dar ekranda saat üstte, metin altta: metnin başı ekranın ortasına geldiğinde poz tamamlanır
+        const c = (el.querySelector('.copy') || el).getBoundingClientRect();
+        y = c.top + scrollY - innerHeight * 0.52;
+      } else {
+        const r = el.getBoundingClientRect();
+        y = r.top + scrollY + r.height / 2 - innerHeight / 2;
+      }
+      return Math.min(maxY, Math.max(0, y));
+    });
+    for (let i = 1; i < anchors.length; i++) anchors[i] = Math.max(anchors[i], anchors[i - 1] + 1);
+  };
+  computeAnchors();
+  const cur = {};
+  const sampleKeys = y => {
+    const n = KEYS.length;
+    if (y <= anchors[0]) return Object.assign(cur, KEYS[0]);
+    if (y >= anchors[n - 1]) return Object.assign(cur, KEYS[n - 1]);
+    let i = 0;
+    while (i < n - 2 && y >= anchors[i + 1]) i++;
+    let u = (y - anchors[i]) / Math.max(1, anchors[i + 1] - anchors[i]);
+    u = u * u * u * (u * (u * 6 - 15) + 10);
+    const A = KEYS[i], B = KEYS[i + 1];
+    for (const k in A) cur[k] = A[k] + (B[k] - A[k]) * u;
+    return cur;
+  };
+
+  /* ---------- etkileşim ---------- */
+  const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+  if (!reduceMotion && matchMedia('(pointer: fine)').matches) {
+    addEventListener('pointermove', e => { mouse.tx = e.clientX / innerWidth * 2 - 1; mouse.ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+  }
+  const goal = { metal: new THREE.Color(pal.metal), thread: new THREE.Color(pal.thread), hi: new THREE.Color(pal.hi), mid: new THREE.Color(pal.mid) };
+  const hiNow = new THREE.Color(pal.hi), midNow = new THREE.Color(pal.mid);
+  let envKick = 0;
+  addEventListener('veyra:accent', e => {
+    accent = e.detail === 'platinum' ? 'platinum' : 'gold';
+    pal = PALETTE[accent];
+    goal.metal.set(pal.metal); goal.thread.set(pal.thread); goal.hi.set(pal.hi); goal.mid.set(pal.mid);
+    const now = new Date();
+    paintAnalog(analogCtx, DS, pal, now); analogTex.needsUpdate = true;
+    paintData(dataCtx, DS, pal, now, bpm); dataTex.needsUpdate = true;
+    paintCaseback(cbCtx, BS, CB_R, pal); T.cb.needsUpdate = true;
+    envKick = 1;
+  });
+  const fit = () => {
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    if (w === W && h === H) return;
+    W = w; H = h;
+    camera.aspect = W / H; camera.updateProjectionMatrix();
+    renderer.setSize(W, H, false);
+  };
+  new ResizeObserver(fit).observe(canvas);
+  addEventListener('resize', () => { fit(); computeAnchors(); });
+  const layoutObserver = new ResizeObserver(computeAnchors);
+  layoutObserver.observe(document.body);
+
+  /* ---------- döngü ---------- */
+  const focus = new THREE.Vector3(), proj = new THREE.Vector3();
+  let smoothY = scrollY, last = performance.now(), time = 0;
+  let minuteStamp = Math.floor(Date.now() / 60000), dayStamp = new Date().getDate();
+  let perfAcc = 0, perfN = 0, perfWait = 2.5;
+  const fovT = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+
+  const frame = now => {
+    requestAnimationFrame(frame);
+    const raw = (now - last) / 1000, dt = Math.min(raw, 0.05); last = now; time += dt;
+    smoothY += (scrollY - smoothY) * (1 - Math.exp(-dt * (reduceMotion ? 30 : 4.6)));
+    const k = sampleKeys(smoothY);
+    const idle = reduceMotion ? 0 : 1;
+    const ease = 1 - Math.exp(-dt * 2.5);
+    mouse.x += (mouse.tx - mouse.x) * ease; mouse.y += (mouse.ty - mouse.y) * ease;
+    envKick *= Math.exp(-dt * 1.6);
+
+    watch.rotation.set(
+      k.rx + Math.sin(time * 0.53) * 0.028 * idle + mouse.y * 0.07,
+      k.ry + Math.sin(time * 0.37) * 0.05 * idle + mouse.x * 0.12,
+      k.rz);
+    const aspect = W / H, mobile = narrowMQ.matches;
+    let dist = k.dist, sx = k.sx, sy = k.sy;
+    if (mobile) { dist *= Math.max(1.12, 0.8 / aspect); sx = 0; sy = 0.34; }
+    camera.position.set(0, 0, dist);
+    camera.updateMatrixWorld();
+    const halfH = dist * fovT, halfW = halfH * aspect;
+    focus.set(k.fx, k.fy, k.fz).applyEuler(watch.rotation);
+    pivot.position.set(sx * halfW - focus.x, sy * halfH - focus.y + Math.sin(time * 0.8) * 0.025 * idle, -focus.z);
+
+    displayMat.uniforms.uMix.value = k.dial;
+    const fade = 1 - THREE.MathUtils.smoothstep(k.dial, 0.05, 0.55);
+    const a = 1 - Math.exp(-dt * 3);
+    M.gold.color.lerp(goal.metal, a); M.insert.color.lerp(goal.metal, a); M.emblem.color.lerp(goal.metal, a); M.thread.color.lerp(goal.thread, a);
+    hiNow.lerp(goal.hi, a); midNow.lerp(goal.mid, a);
+    handHi.color.copy(hiNow).multiplyScalar(fade); handMid.color.copy(midNow).multiplyScalar(fade);
+    // ibreler opak (safir kristalin arkasında görünmeleri için); veri ekranında tamamen gizlenir
+    hands.visible = fade > 0.004;
+
+    const d = new Date(), sec = d.getSeconds() + d.getMilliseconds() / 1000, min = d.getMinutes() + sec / 60, hr = (d.getHours() % 12) + min / 60;
+    hourHand.rotation.z = -hr / 12 * TAU; minHand.rotation.z = -min / 60 * TAU; secHand.rotation.z = -sec / 60 * TAU;
+    const stamp = Math.floor(d.getTime() / 60000);
+    if (stamp !== minuteStamp) {
+      minuteStamp = stamp; bpm = 64 + Math.floor(Math.random() * 12);
+      paintData(dataCtx, DS, pal, d, bpm); dataTex.needsUpdate = true;
+      if (d.getDate() !== dayStamp) { dayStamp = d.getDate(); paintAnalog(analogCtx, DS, pal, d); analogTex.needsUpdate = true; }
+    }
+
+    M.sensor.emissiveIntensity = k.led * (0.15 + 2.4 * heartbeat(time));
+    scene.environmentRotation.y = k.env + envKick * 0.9 + Math.sin(time * 0.11) * 0.05 * idle;
+
+    pivot.updateMatrixWorld();
+    proj.setFromMatrixPosition(watch.matrixWorld).project(camera);
+    halo.style.transform = `translate3d(${((proj.x + 1) / 2 * W).toFixed(1)}px,${((1 - proj.y) / 2 * H).toFixed(1)}px,0) scale(${(8 / dist).toFixed(3)})`;
+
+    renderer.render(scene, camera);
+
+    // uzun duraklamalar (arka plan sekmesi) performans ölçümüne katılmaz
+    if ((perfWait -= dt) < 0 && raw < 0.2) {
+      perfAcc += dt; perfN++;
+      if (perfN >= 90) {
+        const avg = perfAcc / perfN; perfAcc = 0; perfN = 0;
+        if (avg > 1 / 45 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); perfWait = 1.5; }
+      }
+    }
+  };
+
+  renderer.compile(scene, camera);
+  requestAnimationFrame(t0 => {
+    last = t0;
+    frame(t0);
+    requestAnimationFrame(() => {
+      root.classList.add('gl'); root.classList.remove('nogl');
+      dispatchEvent(new Event('veyra:ready'));
+    });
+  });
+}
+
+try { boot(); } catch (err) {
+  console.error('[veyra]', err);
+  root.classList.add('nogl');
+  dispatchEvent(new Event('veyra:ready'));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude introsu</title>
+<meta name="claude:search" content="Claude'un kendini tanıttığı, 10 saniyeden kısa animasyonlu bir intro. Koyu zeminde 'merhaba.' yazılır, insanların getirdiği kelimeler yanıp sönen bir imlece akar, ekran kil turuncusuna boyanır ve 'Claude' yazısıyla 'Sıra sende.' belirir. Sonunda bir tekrar oynat düğmesi çıkar. Açılış jeneriği, logo animasyonu, title card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#120e0c;--paper:#f4ece3;--sand:#a8978a;--clay:#e2683c;--ink:#1b120d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--paper);font:16px/1.5 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.stage{position:fixed;inset:0;overflow:hidden;background:radial-gradient(60% 60% at 50% 46%,#2b1c15,var(--bg) 72%)}
+.layer{position:absolute;inset:0;display:grid;place-items:center}
+.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-weight:500}
+#hi{position:relative;font-size:clamp(44px,10vw,128px);line-height:1;white-space:nowrap}
+#hi span{opacity:0}
+.car{position:absolute;left:0;top:.06em;width:.09em;height:.9em}
+.car i,.ec i{display:block;height:100%;background:var(--clay)}
+#ask{font-size:clamp(22px,3vw + 8px,44px);opacity:0}
+#words{position:absolute;inset:0}
+.w,.dot,.ring{position:absolute;transform:translate(-50%,-50%);transform-origin:0 0;opacity:0}
+.w{font-size:clamp(17px,1.6vw + 10px,32px);font-weight:500;white-space:nowrap}
+.dot,.ring{left:50%;top:50%}
+.dot{width:clamp(8px,1.1vw,14px);height:clamp(44px,8vw,100px);background:var(--clay)}
+.ring{width:40vmax;height:40vmax;border:2px solid var(--paper);border-radius:50%}
+#flood{position:absolute;inset:0;background:radial-gradient(75% 75% at 50% 45%,#ec7647,#d65c31);clip-path:circle(0% at 50% 50%)}
+.end{place-content:center;gap:clamp(4px,1.5vh,16px);text-align:center;color:var(--ink)}
+#mark{font-size:clamp(68px,17vw,230px);font-weight:700;letter-spacing:-.045em;line-height:1;white-space:nowrap;overflow:hidden;padding:.06em .1em .1em}
+#mark span,.ec{display:inline-block;translate:0 1.3em}
+.ec{width:.09em;height:.7em;margin-left:.16em}
+.ec i{background:var(--paper)}
+#tag{margin:0;font-size:clamp(20px,2vw + 10px,36px);font-weight:500;opacity:0}
+#re{position:fixed;right:max(16px,3vw);bottom:max(16px,3vh);display:flex;align-items:center;gap:8px;min-height:44px;padding:0 20px 0 16px;border:0;border-radius:99px;background:var(--ink);color:var(--paper);font:500 16px/1 "Space Grotesk",system-ui,sans-serif;cursor:pointer;opacity:0;visibility:hidden}
+#re:hover{background:#000}
+#re:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+#re svg{width:18px;height:18px}
+@keyframes blink{50%{opacity:0}}
+.idle{animation:blink 1s steps(1) infinite}
+</style>
+</head>
+<body>
+<h1 class="sr">Claude introsu: merhaba. Ne getirirsen… Claude. Sıra sende.</h1>
+<div class="stage" aria-hidden="true">
+<div class="layer"><div id="hi" class="mono">merhaba.</div></div>
+<div class="layer"><div id="ask" class="mono">ne getirirsen…</div></div>
+<div id="words"></div>
+<div class="dot"></div>
+<div id="flood"></div>
+<div class="ring"></div><div class="ring"></div>
+<div class="layer end"><div id="mark">Claude</div><p id="tag">Sıra sende.</p></div>
+</div>
+<button id="re" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 3.5V9h5.5"/></svg>Tekrar oynat</button>
+<script>
+{
+const D = 9.6, MS = D * 1000;
+const E = 'cubic-bezier(.2,.7,.2,1)', IN = 'cubic-bezier(.6,0,.85,.35)', POP = 'cubic-bezier(.3,1.6,.5,1)', S = 'steps(1,end)';
+const q = s => document.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const anims = [];
+const W = ['soru', 'fikir', 'kod', 'taslak', 'veri', 'plan', 'şiir', 'hata', 'rapor', 'çeviri', 'tasarım', 'merak'];
+const re = q('#re');
+
+// One animation per element, spanning the whole film. Frames are [seconds, props, easing].
+const tl = (el, f) => {
+  const k = f.map(([t, p, e]) => ({ ...p, offset: Math.min(t / D, 1), easing: e || E }));
+  if (k[0].offset > 0) k.unshift({ ...f[0][1], offset: 0, easing: 'linear' });
+  if (k[k.length - 1].offset < 1) k.push({ ...f[f.length - 1][1], offset: 1 });
+  anims.push(el.animate(k, { duration: MS, fill: 'both' }));
+};
+
+const split = (el, tail) => { el.innerHTML = [...el.textContent].map(c => `<span>${c}</span>`).join('') + tail; };
+
+function build() {
+  // 1. "merhaba." is typed; the caret jumps along with it.
+  const hi = q('#hi');
+  split(hi, '<i class="car"><i></i></i>');
+  const fs = parseFloat(getComputedStyle(hi).fontSize), car = hi.querySelector('.car'), cf = [[0, { translate: '0em 0em' }, S]];
+  hi.querySelectorAll('span').forEach((s, i) => {
+    const t = .55 + i * .1;
+    tl(s, [[t, { opacity: 0 }, 'linear'], [t + .02, { opacity: 1 }]]);
+    cf.push([t, { translate: `${((s.offsetLeft + s.offsetWidth) / fs + .03).toFixed(3)}em 0em` }, S]);
+  });
+  tl(car, cf);
+  tl(car.firstChild, [[0, { opacity: 0 }, S], [.15, { opacity: 1 }, S], [.4, { opacity: 0 }, S], [.55, { opacity: 1 }, S], [1.8, { opacity: 0 }, S], [2.1, { opacity: 1 }, S]]);
+  tl(hi, [[2.25, { opacity: 1, translate: '0em 0em' }, IN], [2.6, { opacity: 0, translate: '0em -.3em' }]]);
+
+  // 2. "ne getirirsen…" and the things people bring.
+  tl(q('#ask'), [[2.55, { opacity: 0, translate: '0em .4em' }], [3, { opacity: 1, translate: '0em 0em' }], [4.3, { opacity: 1, translate: '0em 0em' }, IN], [4.6, { opacity: 0, translate: '0em 0em' }]]);
+  const box = q('#words');
+  box.innerHTML = W.map(w => `<span class="w">${w}</span>`).join('');
+  [...box.children].forEach((el, i) => {
+    const a = i / W.length * 2 * Math.PI - Math.PI / 2 + (i % 3 - 1) * .12, r = i % 2 ? 1 : .74;
+    const x = 50 + 35 * r * Math.cos(a), y = 50 + 33 * r * Math.sin(a);
+    const t = 2.75 + i * .11, c = 4.55 + (i % 4) * .04;
+    Object.assign(el.style, { left: x + '%', top: y + '%', color: i === W.length - 1 ? 'var(--clay)' : i % 3 ? 'var(--paper)' : 'var(--sand)' });
+    tl(el, [
+      [t, { opacity: 0, scale: .4, translate: '0vw 0vh' }, POP],
+      [t + .45, { opacity: 1, scale: 1, translate: '0vw 0vh' }, 'linear'],
+      [c, { opacity: 1, scale: 1, translate: `${((x - 50) * .04).toFixed(2)}vw ${((y - 50) * .04).toFixed(2)}vh` }, IN],
+      [c + .5, { opacity: 0, scale: .1, translate: `${(50 - x).toFixed(2)}vw ${(50 - y).toFixed(2)}vh` }]
+    ]);
+  });
+
+  // 3. Everything flows into one caret, then the screen floods with clay.
+  tl(q('.dot'), [[4.4, { opacity: 0, scale: '1 .1' }, POP], [4.75, { opacity: 1, scale: '1 1' }, 'linear'], [5.05, { opacity: 1, scale: '1 1' }], [5.3, { opacity: 1, scale: '1.8 1.3' }, IN], [5.55, { opacity: 0, scale: '.5 .5' }]]);
+  tl(q('#flood'), [[5.4, { clipPath: 'circle(0% at 50% 50%)' }, 'cubic-bezier(.65,0,.25,1)'], [6.15, { clipPath: 'circle(75% at 50% 50%)' }]]);
+  document.querySelectorAll('.ring').forEach((el, i) => {
+    const t = 5.3 + i * .16;
+    tl(el, [[t, { opacity: 0, scale: .02 }, 'linear'], [t + .05, { opacity: .85, scale: .06 }, 'cubic-bezier(.15,.6,.3,1)'], [t + 1, { opacity: 0, scale: 3 }]]);
+  });
+
+  // 4. The name rises and the caret waits: your turn.
+  const mark = q('#mark');
+  split(mark, '<i class="ec"><i></i></i>');
+  [...mark.children].forEach((el, i) => {
+    const t = 6 + i * .06;
+    tl(el, [[t, { translate: '0em 1.3em' }, 'cubic-bezier(.2,.9,.25,1)'], [t + .65, { translate: '0em 0em' }]]);
+  });
+  tl(q('.ec i'), [[0, { opacity: 1 }, S], ...[7.35, 7.8, 8.25, 8.7, 9.15, 9.6].map((t, i) => [t, { opacity: i % 2 }, S])]);
+  tl(q('#tag'), [[7.05, { opacity: 0, translate: '0em .6em' }], [7.6, { opacity: 1, translate: '0em 0em' }]]);
+  tl(re, [[9.2, { opacity: 0, visibility: 'hidden' }], [9.6, { opacity: 1, visibility: 'visible' }]]);
+  anims[0].onfinish = () => { if (!reduce) q('.ec').classList.add('idle'); };
+}
+
+const play = () => { q('.ec').classList.remove('idle'); anims.forEach(a => { a.currentTime = 0; a.play(); }); };
+re.addEventListener('click', play);
+
+const load = (f, t) => document.fonts ? document.fonts.load(f, t).catch(() => {}) : null;
+Promise.race([
+  Promise.all([load('500 40px "JetBrains Mono"', 'merhaba. ne getirirsen…'), load('500 40px "Space Grotesk"', W.join(' ') + ' Sıra sende.'), load('700 40px "Space Grotesk"', 'Claude')]),
+  new Promise(r => setTimeout(r, 1800))
+]).then(() => {
+  build();
+  if (reduce) anims.forEach(a => { a.pause(); a.currentTime = MS; });
+  else if (document.hidden) { anims.forEach(a => a.pause()); document.addEventListener('visibilitychange', play, { once: true }); }
+});
+}
+</script>
+</body>
+</html>
